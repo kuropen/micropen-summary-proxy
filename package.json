@@ -5,7 +5,7 @@
   },
   "dependencies": {
     "@misskey-dev/summaly": "^5.6.0",
-    "hono": "^4.13.23",
+    "hono": "^5.0.1",
     "htmlrewriter": "^0.0.13",
     "zod": "^4.6.7"
   },
