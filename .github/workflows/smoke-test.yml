@@ -146,3 +146,88 @@ jobs:
           assert_north_korea_blocked "North Korean TLD subdomain" "https://sub.example.kp/"
           echo "North Korean TLD URLs were blocked as expected"
           echo "::endgroup::"
+
+  docker-build:
+    name: Test Docker build
+    needs: smoke-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BASE_URL: http://127.0.0.1:8080
+      IMAGE_NAME: micropen-summary-proxy:test
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Build Docker image
+        run: |
+          docker buildx build \
+            --platform linux/amd64 \
+            --provenance=false \
+            --sbom=false \
+            --load \
+            -t "${IMAGE_NAME}" \
+            .
+
+      - name: Run container and verify endpoints
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          container_name="micropen-summary-proxy-test"
+          docker run --detach \
+            --name "${container_name}" \
+            --publish 127.0.0.1:8080:8080 \
+            "${IMAGE_NAME}" > /dev/null
+
+          cleanup() {
+            local status=$?
+            if (( status != 0 )); then
+              echo "::group::Container log"
+              docker logs "${container_name}" 2>&1 || true
+              echo "::endgroup::"
+            fi
+            docker rm -f "${container_name}" > /dev/null 2>&1 || true
+            exit "${status}"
+          }
+          trap cleanup EXIT
+
+          ready=false
+          for attempt in {1..30}; do
+            if curl --silent --fail --max-time 2 "${BASE_URL}/version" > /dev/null; then
+              ready=true
+              break
+            fi
+            container_running="$(docker inspect --format '{{.State.Running}}' "${container_name}" 2>/dev/null || echo "false")"
+            if [[ "${container_running}" != "true" ]]; then
+              echo "::error::Container exited before becoming ready"
+              exit 1
+            fi
+            sleep 1
+          done
+          if [[ "${ready}" != "true" ]]; then
+            echo "::error::Container did not become ready within 30 seconds"
+            exit 1
+          fi
+
+          echo "::group::Version endpoint"
+          version="$(curl --silent --show-error --fail-with-body --max-time 90 "${BASE_URL}/version")"
+          if [[ ! "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Unexpected /version response: ${version}"
+            exit 1
+          fi
+          echo "Summaly version: ${version}"
+          echo "::endgroup::"
+
+          echo "::group::Normal web page"
+          normal_response="$(mktemp)"
+          curl --silent --show-error --fail-with-body \
+            --retry 2 --retry-all-errors --max-time 90 \
+            --get --data-urlencode "url=https://example.com/" \
+            --output "${normal_response}" \
+            "${BASE_URL}/url"
+          jq -e '.title == "Example Domain"' "${normal_response}" > /dev/null
+          rm -f "${normal_response}"
+          echo "Example Domain was summarized successfully"
+          echo "::endgroup::"
