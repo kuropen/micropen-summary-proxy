@@ -7,6 +7,7 @@ import { Hono } from 'hono'
 import { summaly, version } from '@misskey-dev/summaly'
 import * as z from 'zod'
 import youtube from './youtube'
+import northKorea from './north-korea'
 
 const app = new Hono()
 
@@ -44,6 +45,7 @@ app.get('/url', async (c) => {
     operationTimeout: timeout,
   }), {
     plugins: [
+      northKorea,
       youtube,
     ]
   })
