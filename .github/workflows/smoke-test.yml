@@ -46,7 +46,7 @@ jobs:
           set -euo pipefail
 
           server_log="${RUNNER_TEMP}/micropen-summary-proxy.log"
-          PORT=3000 bun run --aot src/index.ts > "${server_log}" 2>&1 &
+          PORT=3000 bun run src/index.ts > "${server_log}" 2>&1 &
           server_pid=$!
 
           cleanup() {
