@@ -1,7 +1,10 @@
 FROM public.ecr.aws/awsguru/aws-lambda-adapter:1.1.0 AS aws-lambda-adapter
 
-FROM oven/bun:1.5.0-debian AS builder
+FROM oven/bun:1.5.0-debian
 
+COPY --from=aws-lambda-adapter /lambda-adapter /opt/extensions/lambda-adapter
+
+ENV PORT=8080
 WORKDIR "/var/task"
 
 COPY package.json bun.lock ./
@@ -9,14 +12,4 @@ RUN bun install --production --frozen-lockfile
 
 COPY . ./
 
-RUN bun compile src/index.ts --outfile dist/summary-proxy
-
-FROM busybox:1.37-glibc AS runner
-
-ENV PORT=8080
-WORKDIR "/var/task"
-
-COPY --from=aws-lambda-adapter /lambda-adapter /opt/extensions/lambda-adapter
-COPY --from=builder /var/task/dist/summary-proxy /var/task/summary-proxy
-
-ENTRYPOINT ["/var/task/summary-proxy"]
+ENTRYPOINT ["bun", "run", "src/index.ts"]
