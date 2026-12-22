@@ -125,3 +125,24 @@ jobs:
           rm -f "${youtube_response}"
           echo "YouTube metadata and player were retrieved successfully"
           echo "::endgroup::"
+
+          echo "::group::North Korean TLD"
+          assert_north_korea_blocked() {
+            local label="$1"
+            local target_url="$2"
+            local log_offset kp_log
+            log_offset="$(wc -c < "${server_log}")"
+            assert_rejected "${label}" \
+              --get --data-urlencode "url=${target_url}" \
+              --data-urlencode "followRedirects=false" \
+              "${BASE_URL}/url"
+            kp_log="$(tail -c "+$((log_offset + 1))" "${server_log}")"
+            if [[ "${kp_log}" != *"North Korean TLD is blocked"* ]]; then
+              echo "::error::${label} was not rejected by the north-korea plugin"
+              exit 1
+            fi
+          }
+          assert_north_korea_blocked "North Korean TLD" "https://example.kp/"
+          assert_north_korea_blocked "North Korean TLD subdomain" "https://sub.example.kp/"
+          echo "North Korean TLD URLs were blocked as expected"
+          echo "::endgroup::"
