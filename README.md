@@ -2,7 +2,7 @@
 
 This is a summary proxy used in [MICROPEN](https://mi.kuropen.org/) Misskey server.
 
-Overview of the summary proxy system is available in `https://github.com/misskey-dev/summaly/blob/master/README.md`.
+Overview of the summary proxy system is available in https://github.com/misskey-dev/summaly/blob/master/README.md.
 
 ## Customized behavior
 In this section, *upstream* means [misskey-dev/summaly](https://github.com/misskey-dev/summaly).
