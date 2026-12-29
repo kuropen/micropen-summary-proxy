@@ -3,12 +3,13 @@
  * Copyright (C) 2026 Kuropen. Licensed under the Boost Software License 1.0 (BSL-1.0)
  */
 
-import { SummalyPlugin } from "@misskey-dev/summaly";
+import { defineSummalyPlugin } from "@misskey-dev/summaly/plugin";
 import { getOEmbedPlayer, OEmbedRichResponse } from "./oembed";
 
-export default {
+export default defineSummalyPlugin({
+    name: 'micropen-spotify',
     test: (url: URL) => url.hostname === 'open.spotify.com',
-    async summarize(url) {
+    async summarize({url, fetch}) {
         console.log('Custom Spotify plugin is used')
         const oEmbedUrl = new URL('https://open.spotify.com/oembed')
         oEmbedUrl.searchParams.set('url', url.toString())
@@ -16,12 +17,8 @@ export default {
         const oEmbedResponse = await fetch(oEmbedUrl, {
             method: 'GET',
         })
-
-        if (!oEmbedResponse.ok) {
-            throw new Error('fetch failed')
-        }
-
-        const responseJson: OEmbedRichResponse = await oEmbedResponse.json()
+        
+        const responseJson = await oEmbedResponse.json() as OEmbedRichResponse
         const player = await getOEmbedPlayer(responseJson)
 
         return {
@@ -37,4 +34,4 @@ export default {
             player,
         }
     },
-} satisfies SummalyPlugin;
+});
