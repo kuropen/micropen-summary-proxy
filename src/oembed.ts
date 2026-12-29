@@ -3,6 +3,8 @@
  * Copyright (C) 2026 Kuropen. Licensed under the Boost Software License 1.0 (BSL-1.0)
  */
 
+import { HTMLRewriter } from "htmlrewriter";
+
 /**
  * oEmbed API リクエストパラメータ
  * 消費者（Consumer）がプロバイダー（Provider）に送信するクエリパラメータの定義
@@ -125,3 +127,28 @@ export type OEmbedResponse =
   | OEmbedVideoResponse
   | OEmbedLinkResponse
   | OEmbedRichResponse;
+
+export async function getOEmbedPlayer(response: OEmbedVideoResponse | OEmbedRichResponse) {
+    const rewriter = new HTMLRewriter()
+    const {width, height} = response
+    let videoUrl: string | null = null;
+    rewriter.on('iframe', {
+        element(element) {
+            videoUrl = element.getAttribute('src')
+        }
+    })
+    await rewriter.transform(new Response(response.html))
+    return {
+        url: videoUrl,
+        allow: [
+            "autoplay",
+            "clipboard-write",
+            "encrypted-media",
+            "picture-in-picture",
+            "web-share",
+            "fullscreen"
+        ],
+        width,
+        height,
+    }
+}

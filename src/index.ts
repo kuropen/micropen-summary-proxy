@@ -8,6 +8,7 @@ import { summaly, version } from '@misskey-dev/summaly'
 import * as z from 'zod'
 import youtube from './youtube'
 import northKorea from './north-korea'
+import spotify from './spotify'
 
 const app = new Hono()
 
@@ -47,6 +48,7 @@ app.get('/url', async (c) => {
     plugins: [
       northKorea,
       youtube,
+      spotify,
     ]
   })
   const summalyResponse = await summaly(parsedUrl, summalyOptions)

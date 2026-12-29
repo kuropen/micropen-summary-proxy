@@ -4,33 +4,7 @@
  */
 
 import { SummalyPlugin } from "@misskey-dev/summaly";
-import { OEmbedVideoResponse } from "./oembed";
-import { HTMLRewriter } from "htmlrewriter";
-
-async function getPlayer(response: OEmbedVideoResponse) {
-    const rewriter = new HTMLRewriter()
-    const {width, height} = response
-    let videoUrl: string | null = null;
-    rewriter.on('iframe', {
-        element(element) {
-            videoUrl = element.getAttribute('src')
-        }
-    })
-    await rewriter.transform(new Response(response.html))
-    return {
-        url: videoUrl,
-        allow: [
-            "autoplay",
-            "clipboard-write",
-            "encrypted-media",
-            "picture-in-picture",
-            "web-share",
-            "fullscreen"
-        ],
-        width,
-        height,
-    }
-}
+import { getOEmbedPlayer, OEmbedVideoResponse } from "./oembed";
 
 function isYouTubeVideoUrl(url: URL): boolean {
     if (url.hostname === 'youtu.be') {
@@ -64,7 +38,7 @@ export default {
         }
 
         const responseJson: OEmbedVideoResponse = await oEmbedResponse.json()
-        const player = await getPlayer(responseJson)
+        const player = await getOEmbedPlayer(responseJson)
 
         return {
             title: responseJson.title?.trim() || null,
