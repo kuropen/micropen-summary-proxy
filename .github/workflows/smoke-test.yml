@@ -11,6 +11,11 @@ on:
         required: true
         type: string
         default: https://www.youtube.com/watch?v=jNQXAC9IVRw
+      spotify_url:
+        description: Public Spotify URL used for the plugin check
+        required: true
+        type: string
+        default: https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT
 
 permissions:
   contents: read
@@ -27,6 +32,7 @@ jobs:
     env:
       BASE_URL: http://127.0.0.1:3000
       YOUTUBE_URL: ${{ inputs.youtube_url || 'https://www.youtube.com/watch?v=jNQXAC9IVRw' }}
+      SPOTIFY_URL: ${{ inputs.spotify_url || 'https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT' }}
 
     steps:
       - name: Check out repository
@@ -124,6 +130,30 @@ jobs:
           ' "${youtube_response}" > /dev/null
           rm -f "${youtube_response}"
           echo "YouTube metadata and player were retrieved successfully"
+          echo "::endgroup::"
+
+          echo "::group::Spotify"
+          spotify_response="$(mktemp)"
+          spotify_log_offset="$(wc -c < "${server_log}")"
+          curl --silent --show-error --fail-with-body \
+            --retry 2 --retry-all-errors --max-time 90 \
+            --get --data-urlencode "url=${SPOTIFY_URL}" \
+            --output "${spotify_response}" \
+            "${BASE_URL}/url"
+          jq -e '
+            .sitename == "Spotify" and
+            ((.title | type) == "string" and (.title | length) > 0) and
+            ((.thumbnail | type) == "string" and (.thumbnail | length) > 0) and
+            ((.player.url | type) == "string" and
+              (.player.url | test("^https://open\\.spotify\\.com/embed/")))
+          ' "${spotify_response}" > /dev/null
+          rm -f "${spotify_response}"
+          spotify_log="$(tail -c "+$((spotify_log_offset + 1))" "${server_log}")"
+          if [[ "${spotify_log}" != *"Custom Spotify plugin is used"* ]]; then
+            echo "::error::Spotify URL was not handled by the custom Spotify plugin"
+            exit 1
+          fi
+          echo "Spotify metadata and player were retrieved successfully"
           echo "::endgroup::"
 
           echo "::group::North Korean TLD"
